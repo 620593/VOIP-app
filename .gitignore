@@ -1,0 +1,177 @@
+##############################################
+# ZeroCostVoIP - Production .gitignore
+##############################################
+
+# ==========================================
+# SECRETS & CREDENTIALS (NEVER COMMIT)
+# ==========================================
+
+# Firebase Service Account Key
+firebase-backend/service-account.json
+
+# Firebase google-services configs (contain project IDs and API keys)
+firebase-backend/google-services.json
+android-client/app/google-services.json
+
+# Environment variable files
+firebase-backend/.env
+firebase-backend/.env.local
+firebase-backend/.env.production
+*.env
+
+# Local Android properties (contains SDK path and signing configs)
+android-client/local.properties
+
+# Keystore files (APK signing keys)
+*.jks
+*.keystore
+*.p12
+
+
+# ==========================================
+# ANDROID / GRADLE
+# ==========================================
+
+# Gradle build outputs
+android-client/.gradle/
+android-client/build/
+android-client/app/build/
+android-client/**/build/
+
+# Gradle wrapper (keep gradlew scripts, ignore jar)
+!android-client/gradle/wrapper/gradle-wrapper.properties
+android-client/gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio IDE files
+android-client/.idea/
+android-client/**/.idea/
+*.iml
+*.iws
+*.ipr
+
+# DDMS (Android debug/profiling)
+android-client/.captures/
+
+# Kotlin Kapt generated sources (optional – regenerated on build)
+android-client/app/src/main/java/**/generated/
+
+# Android Profiler snapshots
+*.hprof
+
+
+# ==========================================
+# NODE.JS / FIREBASE BACKEND
+# ==========================================
+
+# Node modules (never commit dependencies)
+firebase-backend/node_modules/
+firebase-backend/functions/node_modules/
+
+# NPM debug logs
+firebase-backend/npm-debug.log*
+firebase-backend/yarn-debug.log*
+firebase-backend/yarn-error.log*
+firebase-backend/.pnpm-debug.log*
+npm-debug.log*
+
+# Firebase emulator data (local only)
+firebase-backend/.firebase/
+firebase-backend/firestore-debug.log
+firebase-backend/ui-debug.log
+firebase-backend/pubsub-debug.log
+firebase-backend/*.log
+
+# Firebase hosting public build artifacts
+firebase-backend/public/
+
+# Cloud Functions compiled output (if using TypeScript)
+firebase-backend/functions/lib/
+
+
+# ==========================================
+# OS GENERATED FILES
+# ==========================================
+
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+.AppleDouble
+.LSOverride
+Icon?
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+
+# ==========================================
+# EDITORS & IDE
+# ==========================================
+
+# VS Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/launch.json
+
+# JetBrains IDEs (IntelliJ, Android Studio)
+.idea/
+*.iml
+out/
+*.class
+
+# Vim / Emacs
+*.swp
+*.swo
+*~
+\#*\#
+.\#*
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+
+# ==========================================
+# MISCELLANEOUS
+# ==========================================
+
+# Compressed files
+*.zip
+*.tar.gz
+*.rar
+*.7z
+
+# Build artifacts / APKs / AABs
+*.apk
+*.aab
+*.ap_
+
+# Generated documentation
+docs/generated/
+
+# Crash / profiling reports
+*.dmp
+crash_reports/
+
+# Temporary test/debug files
+webrtc-tester-temp.html

@@ -1,0 +1,14 @@
+{
+  "name": "voip-sms-local-server",
+  "version": "1.0.0",
+  "description": "Local testing server for Twilio VoIP SMS Gateway",
+  "main": "server.js",
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "firebase-admin": "^12.0.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

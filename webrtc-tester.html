@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zero-Cost VoIP - WebRTC Signaling Helper</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(17, 25, 40, 0.65);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.15);
+            --accent: #10b981;
+            --accent-glow: rgba(16, 185, 129, 0.15);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                grid-template-columns: 1.2fr 1fr;
+            }
+        }
+
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2.25rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4);
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 2.25rem;
+            background: linear-gradient(135deg, #a5b4fc 0%, #6366f1 50%, #34d399 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        input, textarea {
+            width: 100%;
+            background: rgba(8, 14, 27, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            margin-bottom: 1.25rem;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-glow);
+            background: rgba(8, 14, 27, 0.8);
+        }
+
+        textarea {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.8rem;
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .btn {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-accent:hover {
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn:disabled {
+            background: #4b5563;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* Call Status Visuals */
+        .call-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .pulse-orb {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: var(--primary-glow);
+            border: 2px solid var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            position: relative;
+            transition: all 0.5s ease;
+        }
+
+        .pulse-orb::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid var(--primary);
+            opacity: 0.6;
+            animation: pulse 2s infinite;
+        }
+
+        .pulse-orb.active {
+            background: var(--accent-glow);
+            border-color: var(--accent);
+        }
+
+        .pulse-orb.active::after {
+            border-color: var(--accent);
+        }
+
+        .pulse-orb.ringing {
+            animation: ring 0.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        @keyframes ring {
+            0% { transform: rotate(-5deg) scale(1.05); }
+            100% { transform: rotate(5deg) scale(0.95); }
+        }
+
+        .call-state {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .room-badge {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-family: 'Space Grotesk', sans-serif;
+            border: 1px solid var(--border-color);
+            margin-bottom: 2rem;
+            display: inline-block;
+        }
+
+        /* Log Panel */
+        .log-panel {
+            background: rgba(5, 8, 16, 0.85);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            padding: 1.25rem;
+            height: 250px;
+            overflow-y: auto;
+            font-family: 'Space Grotesk', monospace;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        .log-line {
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .log-timestamp {
+            color: var(--text-secondary);
+            font-weight: 300;
+            min-width: 70px;
+        }
+
+        .log-info { color: #a5b4fc; }
+        .log-success { color: var(--accent); }
+        .log-warn { color: #f59e0b; }
+        .log-error { color: var(--danger); }
+
+        .audio-elements {
+            display: none;
+        }
+
+        .badge-live {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--accent);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            float: right;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header Panel -->
+    <div class="glass-panel full-width">
+        <span class="badge-live">BROWSER HELPER</span>
+        <h1>WebRTC Call Test Gateway</h1>
+        <div class="subtitle">Establish bidirectional voice calls with your Android app over standard WebRTC using Firebase Signaling.</div>
+    </div>
+
+    <!-- Left Panel: Config & Control -->
+    <div class="glass-panel">
+        <h2 style="font-size: 1.25rem; margin-bottom: 1.25rem; font-family: 'Space Grotesk';">1. Connection Setup</h2>
+        
+        <label for="firebaseConfig">Firebase Web App Config (JSON)</label>
+        <textarea id="firebaseConfig" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "...",
+  "projectId": "...",
+  "storageBucket": "...",
+  "messagingSenderId": "...",
+  "appId": "..."
+}'></textarea>
+
+        <label for="roomId">Room ID (Must match the Android app)</label>
+        <input type="text" id="roomId" placeholder="e.g. test-room-001" value="test-room-001">
+
+        <div style="display: flex; gap: 0.75rem;">
+            <button id="btnConnect" class="btn">Initialize Firebase</button>
+        </div>
+        
+        <div id="callActions" style="margin-top: 1.5rem; display: none;">
+            <h2 style="font-size: 1.25rem; margin-bottom: 1rem; font-family: 'Space Grotesk';">2. Call Actions</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <button id="btnCall" class="btn btn-accent">Dial Peer</button>
+                <button id="btnAnswer" class="btn" style="background: #4f46e5;">Answer Peer</button>
+            </div>
+            <button id="btnHangup" class="btn btn-danger" style="margin-top: 0.75rem; display: none;">Hang Up</button>
+        </div>
+    </div>
+
+    <!-- Right Panel: Calling / Visualizer / Logs -->
+    <div class="glass-panel" style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div class="call-card">
+            <div id="orb" class="pulse-orb">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: white;">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+            </div>
+            <div id="statusLabel" class="call-state">Disconnected</div>
+            <div id="roomBadge" class="room-badge" style="visibility: hidden;">Room: <span id="activeRoom">None</span></div>
+        </div>
+
+        <div>
+            <h3 style="font-size: 0.9rem; margin-bottom: 0.5rem; text-transform: uppercase; color: var(--text-secondary); letter-spacing: 0.05em;">WebRTC Signaling Output</h3>
+            <div id="logs" class="log-panel">
+                <div class="log-line"><span class="log-timestamp">00:00:00</span><span class="log-info">Awaiting configuration and initialization...</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="audio-elements">
+    <audio id="remoteAudio" autoplay controls></audio>
+</div>
+
+<!-- Firebase SDKs -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, doc, setDoc, updateDoc, getDoc, collection, addDoc, onSnapshot, deleteDoc, writeBatch, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    // DOM Elements
+    const firebaseConfigArea = document.getElementById("firebaseConfig");
+    const roomIdInput = document.getElementById("roomId");
+    const btnConnect = document.getElementById("btnConnect");
+    const callActions = document.getElementById("callActions");
+    const btnCall = document.getElementById("btnCall");
+    const btnAnswer = document.getElementById("btnAnswer");
+    const btnHangup = document.getElementById("btnHangup");
+    const statusLabel = document.getElementById("statusLabel");
+    const roomBadge = document.getElementById("roomBadge");
+    const activeRoomText = document.getElementById("activeRoom");
+    const orb = document.getElementById("orb");
+    const logsContainer = document.getElementById("logs");
+    const remoteAudio = document.getElementById("remoteAudio");
+
+    // Local Variables
+    let app, db;
+    let localStream;
+    let peerConnection;
+    let activeRoomId = "";
+    let unsubCall = null;
+    let unsubIce = null;
+
+    // WebRTC parameters
+    const rtcConfig = {
+        iceServers: [
+            { urls: "stun:stun.l.google.com:19302" }
+        ],
+        sdpSemantics: "unified-plan"
+    };
+
+    // Load saved Firebase config
+    const savedConfig = localStorage.getItem("webrtc_test_firebase_config");
+    if (savedConfig) {
+        firebaseConfigArea.value = savedConfig;
+    }
+
+    // Logger
+    function log(message, type = "info") {
+        const timestamp = new Date().toTimeString().split(' ')[0];
+        const line = document.createElement("div");
+        line.className = "log-line";
+        
+        let typeClass = "log-info";
+        if (type === "success") typeClass = "log-success";
+        if (type === "warn") typeClass = "log-warn";
+        if (type === "error") typeClass = "log-error";
+
+        line.innerHTML = `<span class="log-timestamp">${timestamp}</span><span class="${typeClass}">${message}</span>`;
+        logsContainer.appendChild(line);
+        logsContainer.scrollTop = logsContainer.scrollHeight;
+    }
+
+    // Connect to Firebase
+    btnConnect.addEventListener("click", () => {
+        const configStr = firebaseConfigArea.value.trim();
+        if (!configStr) {
+            log("Please enter your Firebase config JSON", "error");
+            return;
+        }
+
+        try {
+            const config = JSON.parse(configStr);
+            localStorage.setItem("webrtc_test_firebase_config", configStr);
+            
+            log("Initializing Firebase App...", "info");
+            app = initializeApp(config);
+            db = getFirestore(app);
+            
+            log("Firebase initialized successfully!", "success");
+            btnConnect.disabled = true;
+            firebaseConfigArea.disabled = true;
+            callActions.style.display = "block";
+            statusLabel.textContent = "Ready to Connect";
+        } catch (e) {
+            log("Invalid JSON format. Check your config: " + e.message, "error");
+        }
+    });
+
+    // Acquire audio stream
+    async function getLocalMedia() {
+        if (localStream) return localStream;
+        log("Requesting microphone permissions...", "info");
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            log("Microphone access granted.", "success");
+            return localStream;
+        } catch (e) {
+            log("Failed to acquire microphone: " + e.message, "error");
+            throw e;
+        }
+    }
+
+    // Setup RTCPeerConnection
+    async function createPeerConnection(roomId) {
+        log("Creating RTCPeerConnection...", "info");
+        peerConnection = new RTCPeerConnection(rtcConfig);
+
+        // Add local track to WebRTC
+        const stream = await getLocalMedia();
+        stream.getTracks().forEach(track => {
+            peerConnection.addTrack(track, stream);
+            log(`Added local audio track: ${track.id}`, "info");
+        });
+
+        // Remote stream received
+        peerConnection.ontrack = (event) => {
+            log("Remote media track received! Binding audio stream...", "success");
+            if (event.streams && event.streams[0]) {
+                remoteAudio.srcObject = event.streams[0];
+            } else {
+                const inboundStream = new MediaStream([event.track]);
+                remoteAudio.srcObject = inboundStream;
+            }
+            statusLabel.textContent = "In Call";
+            orb.className = "pulse-orb active";
+        };
+
+        // ICE candidate gathered locally -> Send to Firestore
+        peerConnection.onicecandidate = async (event) => {
+            if (event.candidate) {
+                const cand = event.candidate.toJSON();
+                log("Local ICE Candidate gathered, pushing to Firestore...", "info");
+                try {
+                    await addDoc(collection(db, "calls", roomId, "iceCandidates"), {
+                        sdpMid: cand.sdpMid,
+                        sdpMLineIndex: cand.sdpMLineIndex,
+                        candidate: cand.candidate
+                    });
+                } catch (e) {
+                    log("Failed to upload local ICE: " + e.message, "error");
+                }
+            }
+        };
+
+        peerConnection.oniceconnectionstatechange = () => {
+            log(`ICE Connection State: ${peerConnection.iceConnectionState}`, "warn");
+            if (peerConnection.iceConnectionState === "disconnected" || 
+                peerConnection.iceConnectionState === "failed" || 
+                peerConnection.iceConnectionState === "closed") {
+                hangup();
+            }
+        };
+    }
+
+    // Start dialing peer (Browser acts as Caller)
+    btnCall.addEventListener("click", async () => {
+        const roomId = roomIdInput.value.trim();
+        if (!roomId) {
+            log("Please enter a Room ID", "error");
+            return;
+        }
+
+        activeRoomId = roomId;
+        activeRoomText.textContent = roomId;
+        roomBadge.style.visibility = "visible";
+        statusLabel.textContent = "Calling Peer...";
+        orb.className = "pulse-orb ringing";
+
+        btnCall.disabled = true;
+        btnAnswer.disabled = true;
+        btnHangup.style.display = "block";
+
+        try {
+            await createPeerConnection(roomId);
+
+            // Create Offer
+            log("Creating WebRTC Offer SDP...", "info");
+            const offer = await peerConnection.createOffer({ offerToReceiveAudio: true });
+            await peerConnection.setLocalDescription(offer);
+
+            log("Writing SDP Offer to Firestore...", "info");
+            await setDoc(doc(db, "calls", roomId), {
+                type: "OFFER",
+                sdp: offer.sdp
+            });
+            log("Offer published! Waiting for remote Answer...", "success");
+
+            // Watch for Answer
+            unsubCall = onSnapshot(doc(db, "calls", roomId), async (snapshot) => {
+                const data = snapshot.data();
+                if (data && data.type === "ANSWER" && !peerConnection.currentRemoteDescription) {
+                    log("Remote Answer received from Firestore! Setting remote description...", "success");
+                    const answerDesc = new RTCSessionDescription({ type: "answer", sdp: data.sdp });
+                    await peerConnection.setRemoteDescription(answerDesc);
+                    log("Remote description set successfully. Establishing WebRTC channel.", "success");
+                }
+            });
+
+            // Watch for incoming ICE Candidates
+            listenForIceCandidates(roomId);
+        } catch (e) {
+            log("Call failed: " + e.message, "error");
+            hangup();
+        }
+    });
+
+    // Answer peer call (Browser acts as Callee)
+    btnAnswer.addEventListener("click", async () => {
+        const roomId = roomIdInput.value.trim();
+        if (!roomId) {
+            log("Please enter a Room ID", "error");
+            return;
+        }
+
+        activeRoomId = roomId;
+        activeRoomText.textContent = roomId;
+        roomBadge.style.visibility = "visible";
+        statusLabel.textContent = "Connecting...";
+        orb.className = "pulse-orb ringing";
+
+        btnCall.disabled = true;
+        btnAnswer.disabled = true;
+        btnHangup.style.display = "block";
+
+        try {
+            await createPeerConnection(roomId);
+
+            // Read the existing SDP Offer from the phone
+            log("Reading remote offer from Firestore...", "info");
+            const callDoc = await getDoc(doc(db, "calls", roomId));
+            if (!callDoc.exists()) {
+                throw new Error("No active call document exists in Firestore for Room: " + roomId);
+            }
+
+            const data = callDoc.data();
+            if (data.type !== "OFFER") {
+                throw new Error("Room document is not an OFFER. Current state is: " + data.type);
+            }
+
+            log("Setting remote SDP Offer...", "info");
+            const offerDesc = new RTCSessionDescription({ type: "offer", sdp: data.sdp });
+            await peerConnection.setRemoteDescription(offerDesc);
+
+            // Create WebRTC Answer
+            log("Creating WebRTC Answer SDP...", "info");
+            const answer = await peerConnection.createAnswer();
+            await peerConnection.setLocalDescription(answer);
+
+            log("Updating Firestore with SDP Answer...", "info");
+            await updateDoc(doc(db, "calls", roomId), {
+                type: "ANSWER",
+                sdp: answer.sdp
+            });
+            log("Answer published to Firestore!", "success");
+
+            // Watch for incoming ICE Candidates
+            listenForIceCandidates(roomId);
+
+            // Set dynamic updates listener to clean up if the phone disconnects
+            unsubCall = onSnapshot(doc(db, "calls", roomId), (snapshot) => {
+                if (!snapshot.exists()) {
+                    log("Signaling document was removed by peer. Closing call.", "warn");
+                    hangup();
+                }
+            });
+        } catch (e) {
+            log("Answering call failed: " + e.message, "error");
+            hangup();
+        }
+    });
+
+    // Listen to remote ICE Candidates
+    function listenForIceCandidates(roomId) {
+        log("Listening for remote ICE candidates in subcollection...", "info");
+        unsubIce = onSnapshot(collection(db, "calls", roomId, "iceCandidates"), (snapshot) => {
+            snapshot.docChanges().forEach(async (change) => {
+                if (change.type === "added") {
+                    const data = change.document.data();
+                    // Avoid echoing our own gathered local candidates by checking format or matching candidates
+                    // WebRTC native peerConnection handles duplicate candidates transparently, so we can pass all safely
+                    log("Remote ICE candidate downloaded. Injecting into WebRTC...", "info");
+                    try {
+                        const candidateObj = new RTCIceCandidate({
+                            candidate: data.candidate,
+                            sdpMid: data.sdpMid,
+                            sdpMLineIndex: data.sdpMLineIndex
+                        });
+                        await peerConnection.addIceCandidate(candidateObj);
+                    } catch (e) {
+                        // Suppress verbose ICE failures if peer already closed
+                    }
+                }
+            });
+        });
+    }
+
+    // Hangup the call
+    async function hangup() {
+        log("Hanging up WebRTC call...", "warn");
+        
+        statusLabel.textContent = "Disconnecting...";
+        orb.className = "pulse-orb";
+
+        if (unsubCall) {
+            unsubCall();
+            unsubCall = null;
+        }
+        if (unsubIce) {
+            unsubIce();
+            unsubIce = null;
+        }
+
+        if (peerConnection) {
+            peerConnection.close();
+            peerConnection = null;
+        }
+
+        if (remoteAudio.srcObject) {
+            remoteAudio.srcObject.getTracks().forEach(track => track.stop());
+            remoteAudio.srcObject = null;
+        }
+
+        // Clean up Firestore documents securely
+        if (db && activeRoomId) {
+            log("Cleaning Firestore signaling records for Room: " + activeRoomId, "info");
+            try {
+                const candidatesRef = collection(db, "calls", activeRoomId, "iceCandidates");
+                const snapshot = await getDocs(candidatesRef);
+                const batch = writeBatch(db);
+                snapshot.forEach(doc => batch.delete(doc.ref));
+                await batch.commit();
+                await deleteDoc(doc(db, "calls", activeRoomId));
+                log("Firestore room documents successfully deleted.", "success");
+            } catch (e) {
+                log("Firestore cleanup failed (possibly already deleted by peer): " + e.message, "warn");
+            }
+        }
+
+        activeRoomId = "";
+        activeRoomText.textContent = "None";
+        roomBadge.style.visibility = "hidden";
+        
+        btnCall.disabled = false;
+        btnAnswer.disabled = false;
+        btnHangup.style.display = "none";
+        statusLabel.textContent = "Ready to Connect";
+        log("Disconnected.", "info");
+    }
+
+    btnHangup.addEventListener("click", hangup);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // WebRTC signaling rules
+    match /calls/{callId} {
+      allow read, write: if true; // In pure P2P WebRTC, anyone with callId can write SDP offers/answers
+      
+      match /iceCandidates/{candidateId} {
+        allow read, write: if true;
+      }
+    }
+
+    // User calling records & settings rules
+    match /users/{userId} {
+      allow read, write: if true; // Allow client profile syncing (virtual numbers, FCM device tokens)
+
+      match /messages/{msgId} {
+        allow read, write: if true; // Allow loading inbound / outbound SMS chats
+      }
+    }
+  }
+}
